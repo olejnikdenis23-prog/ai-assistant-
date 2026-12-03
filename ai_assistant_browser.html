@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AI Аналитик и Оратор — Прототип</title>
+  <style>
+    :root {
+      --bg-app: #090b10;
+      --bg-phone: #11151f;
+      --bg-card: #181e2c;
+      --bg-user: #2563eb;
+      --bg-bot: #1e2638;
+      --text-main: #f3f6fb;
+      --text-muted: #9aa5b8;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --border: rgba(255, 255, 255, 0.08);
+      --danger: #ef4444;
+      --success: #10b981;
+    }
+
+    body[data-mode="orator"] {
+      --accent: #f59e0b;
+      --accent-soft: rgba(245, 158, 11, 0.18);
+      --bg-user: #d97706;
+    }
+
+    body[data-mode="hybrid"] {
+      --accent: #a855f7;
+      --accent-soft: rgba(168, 85, 247, 0.18);
+      --bg-user: #7e22ce;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: radial-gradient(circle at top, #172033 0%, var(--bg-app) 70%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 0;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 460px;
+      height: 100dvh;
+      max-height: 900px;
+      background: var(--bg-phone);
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--border);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      overflow: hidden;
+      position: relative;
+    }
+
+    @media (min-width: 500px) {
+      body {
+        padding: 16px;
+      }
+      .app-shell {
+        border-radius: 28px;
+        height: calc(100dvh - 32px);
+      }
+    }
+
+    .top-bar {
+      padding: 14px 16px 10px;
+      background: rgba(17, 21, 31, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      display: inline-block;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    .modes-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 10px 14px;
+      background: #141925;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .mode-btn {
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.18s ease;
+    }
+
+    .mode-btn.active {
+      background: var(--accent-soft);
+      color: var(--text-main);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent) inset;
+    }
+
+    .disclaimer {
+      font-size: 11px;
+      line-height: 1.35;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.03);
+      padding: 7px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .chat-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      scroll-behavior: smooth;
+    }
+
+    .msg {
+      max-width: 88%;
+      padding: 11px 13px;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.48;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: var(--bg-user);
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg.bot {
+      align-self: flex-start;
+      background: var(--bg-bot);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.1);
+      font-size: 11px;
+      color: var(--text-muted);
+      gap: 10px;
+    }
+
+    .report-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 11px;
+      cursor: pointer;
+      padding: 2px 4px;
+      border-radius: 6px;
+    }
+
+    .report-btn:hover {
+      color: var(--danger);
+      background: rgba(239, 68, 68, 0.12);
+    }
+
+    .quick-prompts {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 0 14px 8px;
+      scrollbar-width: none;
+    }
+
+    .quick-prompts::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chip {
+      flex: 0 0 auto;
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+
+    .chip:active {
+      border-color: var(--accent);
+    }
+
+    .input-bar {
+      padding: 10px 12px 14px;
+      background: #141925;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+    }
+
+    textarea {
+      flex: 1;
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 14px;
+      line-height: 1.35;
+      resize: none;
+      max-height: 110px;
+      outline: none;
+    }
+
+    textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .send-btn {
+      background: var(--accent);
+      color: #ffffff;
+      border: none;
+      border-radius: 14px;
+      padding: 10px 15px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      height: 40px;
+    }
+
+    .send-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--bg-phone);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      max-height: 82vh;
+      overflow-y: auto;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .modal-text {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.45;
+      margin-bottom: 12px;
+    }
+
+    .input-field {
+      width: 100%;
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      margin-bottom: 12px;
+      outline: none;
+    }
+
+    .prompt-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--text-main);
+      margin-bottom: 12px;
+      white-space: pre-wrap;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body data-mode="hybrid">
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-title">
+          <span class="status-dot" id="statusDot"></span>
+          <span>AI Аналитик и Оратор</span>
+        </div>
+        <div class="brand-sub" id="modeSubtitle">Режим: Гибрид (Оратор + Аналитик)</div>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" id="btnPrompts" title="Системные промпты">&lt;/&gt;</button>
+        <button class="icon-btn" id="btnSettings" title="Настройки API">⚙️</button>
+      </div>
+    </header>
+
+    <nav class="modes-bar" aria-label="Выбор режима ИИ">
+      <button class="mode-btn" data-mode="analyst">📊 Аналитик</button>
+      <button class="mode-btn" data-mode="orator">🎤 Оратор ВВЖ</button>
+      <button class="mode-btn active" data-mode="hybrid">⚡ Гибрид</button>
+    </nav>
+
+    <div class="disclaimer">
+      ИИ-помощник для анализа и художественных прогнозов. Режим «Оратор ВВЖ» — стилизация/пародия, не официальное заявление.
+    </div>
+
+    <main class="chat-area" id="chatArea"></main>
+
+    <div class="quick-prompts" id="quickPrompts">
+      <button class="chip" data-q="Что ждёт мировую экономику и технологии в ближайший год?">Прогноз на год</button>
+      <button class="chip" data-q="Разбери плюсы и минусы запуска своего онлайн-проекта без бюджета">Разбор проекта</button>
+      <button class="chip" data-q="Сделай жёсткий прогноз по рынку труда и ИИ">Рынок труда и ИИ</button>
+    </div>
+
+    <form class="input-bar" id="chatForm">
+      <textarea
+        id="userInput"
+        rows="1"
+        placeholder="Задайте вопрос или тему для прогноза..."
+        required
+      ></textarea>
+      <button class="send-btn" type="submit" id="sendBtn">➤</button>
+    </form>
+  </div>
+
+  <!-- Модалка настроек API -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal-card">
+      <div class="modal-title">Настройки подключения (Gemini API)</div>
+      <p class="modal-text">
+        Ключ сохраняется только в памяти/хранилище вашего браузера на этом устройстве. Если оставить пустым, помощник ответит в локальном демо-режиме.
+      </p>
+      <input
+        type="password"
+        id="apiKeyInput"
+        class="input-field"
+        placeholder="Вставьте Gemini API Key (AIza...)"
+        autocomplete="off"
+      />
+      <div class="modal-actions">
+        <button class="btn-secondary" id="clearKeyBtn" type="button">Очистить</button>
+        <button class="btn-secondary" id="closeSettingsBtn" type="button">Закрыть</button>
+        <button class="btn-primary" id="saveKeyBtn" type="button">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модалка просмотра системных промптов -->
+  <div class="modal-backdrop" id="promptsModal">
+    <div class="modal-card">
+      <div class="modal-title">Системные промпты режимов</div>
+      <p class="modal-text">Активный промпт задаёт логику и стиль ответа модели:</p>
+      <div class="prompt-box" id="promptPreview"></div>
+      <div class="modal-actions">
+        <button class="btn-primary" id="closePromptsBtn" type="button">Понятно</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SYSTEM_PROMPTS = {
+      analyst:
+        "Ты — старший стратегический аналитик. Разбирай вопросы строго по фактам, выделяй причинно-следственные связи, ключевые переменные, риски и сценарии (оптимистичный, базовый, пессимистичный). Избегай пустых эмоций, указывай, где данных не хватает.",
+      orator:
+        "Ты — экспрессивный политический оратор и прогнозист в стиле харизматичного трибуна (художественный стиль/пародия). Говори напористо, образно, с резкими историческими параллелями и категоричными тезисами-прогнозами. Всегда добавляй пометку, что это стилизация и вероятностный прогноз, а не официальный факт.",
+      hybrid:
+        "Ты сочетаешь два подхода: сначала даёшь жёсткий, острый прогноз в стиле экспрессивного оратора, а затем раскладываешь его по полочкам как холодный аналитик (факты, логика, риски и вероятности)."
+    };
+
+    const MODE_META = {
+      analyst: {
+        label: "Аналитик",
+        subtitle: "Режим: Глубокий анализ и сценарии",
+        temp: 0.45
+      },
+      orator: {
+        label: "Оратор ВВЖ",
+        subtitle: "Режим: Экспрессивный прогноз (стиль/пародия)",
+        temp: 0.85
+      },
+      hybrid: {
+        label: "Гибрид",
+        subtitle: "Режим: Гибрид (Оратор + Аналитик)",
+        temp: 0.65
+      }
+    };
+
+    const STORAGE_KEY = "ai_assistant_gemini_key_v1";
+    let currentMode = "hybrid";
+    let history = [];
+    let isBusy = false;
+
+    const chatArea = document.getElementById("chatArea");
+    const chatForm = document.getElementById("chatForm");
+    const userInput = document.getElementById("userInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const modeSubtitle = document.getElementById("modeSubtitle");
+    const statusDot = document.getElementById("statusDot");
+
+    const settingsModal = document.getElementById("settingsModal");
+    const promptsModal = document.getElementById("promptsModal");
+    const apiKeyInput = document.getElementById("apiKeyInput");
+    const promptPreview = document.getElementById("promptPreview");
+
+    function getApiKey() {
+      try {
+        return localStorage.getItem(STORAGE_KEY) || "";
+      } catch (_) {
+        return "";
+      }
+    }
+
+    function setApiKey(val) {
+      try {
+        if (val) {
+          localStorage.setItem(STORAGE_KEY, val.trim());
+        } else {
+          localStorage.removeItem(STORAGE_KEY);
+        }
+      } catch (_) {}
+      updateStatusIndicator();
+    }
+
+    function updateStatusIndicator() {
+      const hasKey = Boolean(getApiKey());
+      statusDot.style.background = hasKey ? "#10b981" : "#f59e0b";
+      statusDot.title = hasKey ? "API-ключ подключён" : "Демо-режим (ключ не задан)";
+    }
+
+    function setMode(mode) {
+      if (!MODE_META[mode]) return;
+      currentMode = mode;
+      document.body.setAttribute("data-mode", mode);
+      modeSubtitle.textContent = MODE_META[mode].subtitle;
+      document.querySelectorAll(".mode-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.mode === mode);
+      });
+    }
+
+    function appendMessage(role, text, modeUsed = currentMode) {
+      const el = document.createElement("div");
+      el.className = `msg ${role}`;
+
+      const bodyDiv = document.createElement("div");
+      bodyDiv.textContent = text;
+      el.appendChild(bodyDiv);
+
+      if (role === "bot") {
+        const meta = document.createElement("div");
+        meta.className = "msg-meta";
+
+        const badge = document.createElement("span");
+        badge.textContent = MODE_META[modeUsed]?.label || modeUsed;
+
+        const reportBtn = document.createElement("button");
+        reportBtn.type = "button";
+        reportBtn.className = "report-btn";
+        reportBtn.textContent = "🚩 Пожаловаться";
+        reportBtn.addEventListener("click", () => {
+          reportBtn.textContent = "✓ Жалоба отправлена";
+          reportBtn.disabled = true;
+        });
+
+        meta.appendChild(badge);
+        meta.appendChild(reportBtn);
+        el.appendChild(meta);
+      }
+
+      chatArea.appendChild(el);
+      chatArea.scrollTop = chatArea.scrollHeight;
+      return el;
+    }
+
+    function buildDemoReply(promptText, mode) {
+      if (mode === "analyst") {
+        return (
+          `Аналитический разбор по теме: «${promptText}»
+
+` +
+          "1. Ключевые факторы: динамика спроса, стоимость ресурсов и скорость адаптации участников рынка.
+" +
+          "2. Базовый сценарий: постепенные изменения без резких шоков, выигрывают те, кто гибко управляет издержками.
+" +
+          "3. Риски: регуляторные сдвиги и нехватка актуальных данных. Для точного расчёта подключите ключ Gemini API в настройках (⚙️)."
+        );
+      }
+      if (mode === "orator") {
+        return (
+          `Слышите?! Посмотрите на тему «${promptText}» — я же говорил вам ещё вчера, что так и будет!
+
+` +
+          "История повторяется, кто не видит тренд — тот остаётся на обочине! Через год все будут говорить: «Ну надо же, как точно предсказали!»
+
+" +
+          "(Стилизация и вероятностный прогноз ИИ; для живых ответов добавьте ключ Gemini API в ⚙️.)"
+        );
+      }
+      return (
+        `[Ораторский тезис]
+«${promptText}» — это точка перелома, где медлительность стоит дорого, а смелый расчёт даёт фору!
+
+` +
+        "[Холодный анализ]
+Факторы успеха: проверка гипотез на малых шагах, контроль рисков и резерв ресурсов. Подключите ключ Gemini API в ⚙️, чтобы получать полные ответы от модели."
+      );
+    }
+
+    async function askGemini(promptText, mode) {
+      const apiKey = getApiKey();
+      if (!apiKey) {
+        await new Promise((r) => setTimeout(r, 450));
+        return buildDemoReply(promptText, mode);
+      }
+
+      const contents = [];
+      for (const item of history.slice(-8)) {
+        contents.push({
+          role: item.role === "user" ? "user" : "model",
+          parts: [{ text: item.text }]
+        });
+      }
+      contents.push({
+        role: "user",
+        parts: [{ text: promptText }]
+      });
+
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
+        apiKey
+      )}`;
+
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [{ text: SYSTEM_PROMPTS[mode] }]
+          },
+          contents,
+          generationConfig: {
+            temperature: MODE_META[mode].temp
+          }
+        })
+      });
+
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`HTTP ${res.status}: ${errText.slice(0, 180)}`);
+      }
+
+      const data = await res.json();
+      const reply =
+        data?.candidates?.[0]?.content?.parts
+          ?.map((p) => p.text)
+          .filter(Boolean)
+          .join("
+") || "";
+
+      if (!reply) {
+        throw new Error("Модель вернула пустой ответ");
+      }
+      return reply;
+    }
+
+    document.querySelectorAll(".mode-btn").forEach((btn) => {
+      btn.addEventListener("click", () => setMode(btn.dataset.mode));
+    });
+
+    document.querySelectorAll(".chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        userInput.value = chip.dataset.q;
+        userInput.focus();
+      });
+    });
+
+    userInput.addEventListener("input", () => {
+      userInput.style.height = "auto";
+      userInput.style.height = Math.min(userInput.scrollHeight, 110) + "px";
+    });
+
+    userInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        chatForm.requestSubmit();
+      }
+    });
+
+    chatForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (isBusy) return;
+      const text = userInput.value.trim();
+      if (!text) return;
+
+      isBusy = true;
+      sendBtn.disabled = true;
+      userInput.value = "";
+      userInput.style.height = "auto";
+
+      appendMessage("user", text);
+      history.push({ role: "user", text });
+
+      const thinkingEl = appendMessage("bot", "Думаю над ответом...", currentMode);
+
+      try {
+        const reply = await askGemini(text, currentMode);
+        thinkingEl.firstChild.textContent = reply;
+        history.push({ role: "model", text: reply });
+      } catch (err) {
+        thinkingEl.firstChild.textContent = `Ошибка запроса: ${err.message}`;
+      } finally {
+        isBusy = false;
+        sendBtn.disabled = false;
+        chatArea.scrollTop = chatArea.scrollHeight;
+      }
+    });
+
+    document.getElementById("btnSettings").addEventListener("click", () => {
+      apiKeyInput.value = getApiKey();
+      settingsModal.classList.add("open");
+    });
+
+    document.getElementById("closeSettingsBtn").addEventListener("click", () => {
+      settingsModal.classList.remove("open");
+    });
+
+    document.getElementById("saveKeyBtn").addEventListener("click", () => {
+      setApiKey(apiKeyInput.value);
+      settingsModal.classList.remove("open");
+    });
+
+    document.getElementById("clearKeyBtn").addEventListener("click", () => {
+      apiKeyInput.value = "";
+      setApiKey("");
+    });
+
+    document.getElementById("btnPrompts").addEventListener("click", () => {
+      promptPreview.textContent = SYSTEM_PROMPTS[currentMode];
+      promptsModal.classList.add("open");
+    });
+
+    document.getElementById("closePromptsBtn").addEventListener("click", () => {
+      promptsModal.classList.remove("open");
+    });
+
+    updateStatusIndicator();
+    appendMessage(
+      "bot",
+      "Привет! Выберите режим сверху («Аналитик», «Оратор ВВЖ» или «Гибрид») и задайте вопрос. Можно сразу протестировать в демо-режиме или вставить свой Gemini API Key в настройках (⚙️).",
+      "hybrid"
+    );
+  </script>
+</body>
+</html>
